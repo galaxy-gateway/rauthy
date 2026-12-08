@@ -809,7 +809,16 @@ pub async fn post_user_mfa_token(
             ));
         }
     } else if let Some(code) = payload.mfa_code {
-        if user.has_webauthn_enabled() {
+        let otp = &RauthyConfig::get().vars.otp;
+        // With `otp.email.passkey_recovery`, an E-Mail OTP may stand in for a lost passkey: the
+        // user signed in with it, and can now replace the passkey without an admin.
+        let otp_recovers_passkey = otp.enable
+            && otp.email.enable
+            && otp.email.passkey_recovery
+            && user.has_webauthn_enabled()
+            && WebauthnServiceReq::find(code.clone()).await.is_err()
+            && user.has_otp_enabled().await;
+        if user.has_webauthn_enabled() && !otp_recovers_passkey {
             let svc_req = WebauthnServiceReq::find(code).await?;
             if svc_req.user_id != user.id {
                 return Err(ErrorResponse::new(
@@ -818,7 +827,7 @@ pub async fn post_user_mfa_token(
                 ));
             }
             svc_req.delete().await?;
-        } else if RauthyConfig::get().vars.otp.enable && user.has_otp_enabled().await {
+        } else if otp_recovers_passkey || (otp.enable && user.has_otp_enabled().await) {
             let svc_req = OtpServiceReq::find(code).await?;
             if svc_req.user_id != user.id {
                 return Err(ErrorResponse::new(

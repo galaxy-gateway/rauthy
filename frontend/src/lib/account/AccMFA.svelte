@@ -660,6 +660,17 @@
                 {t.common.authenticate}
             </Button>
         </div>
+        {#if isOtpEnabled && hasOtp}
+            <!-- Accepted by the backend only with `otp.email.passkey_recovery = true`. -->
+            <p style:max-width="20rem" style:margin-top="1rem">
+                {t.mfa.reAuthenticateOtp}
+            </p>
+            <div>
+                <Button level={3} onclick={onMfaTokenOtpSubmit}>
+                    {t.authorize.useEmailCode}
+                </Button>
+            </div>
+        {/if}
     {:else if isOtpEnabled && hasOtp}
         <p style:max-width="20rem">
             {t.mfa.reAuthenticateOtp}
