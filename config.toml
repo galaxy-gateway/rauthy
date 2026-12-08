@@ -2834,6 +2834,16 @@ renew_exp = '30d'
 # overwritten by: OTP_EMAIL_ENABLE
 enable = true
 
+# If `true`, every new user gets an active E-Mail OTP as soon as the
+# initial magic link has been completed and the E-Mail is verified.
+# Users can then sign in with an E-Mail code instead of their passkey
+# (with `mfa.optional_select_mfa = true`) without registering an OTP
+# on their account page first. Requires `otp.enable = true`.
+#
+# default: false
+# overwritten by: OTP_EMAIL_AUTO_ENABLE_NEW_USERS
+auto_enable_new_users = false
+
 [pam]
 # The length of newly generated PAM remote passwords via the
 # account dashboard. The default is fine as long as you can copy

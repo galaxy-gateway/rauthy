@@ -9,6 +9,7 @@ use rauthy_common::constants::{PWD_CSRF_HEADER, PWD_RESET_COOKIE};
 use rauthy_common::utils::{get_rand, real_ip_from_req};
 use rauthy_data::api_cookie::ApiCookie;
 use rauthy_data::entity::magic_links::{MagicLink, MagicLinkUsage};
+use rauthy_data::entity::one_time_password::OneTimePassword;
 use rauthy_data::entity::password::PasswordPolicy;
 use rauthy_data::entity::pwd_exp_mails::PasswordExpMail;
 use rauthy_data::entity::sessions::Session;
@@ -140,7 +141,13 @@ pub async fn handle_put_user_passkey_finish(
     debug!("invalidating magic link pwd");
     // all good
     ml.invalidate().await?;
-    User::set_email_verified(user_id, true).await?;
+    User::set_email_verified(user_id.clone(), true).await?;
+
+    // The magic link proved control over the E-Mail, so it can serve as a sign-in factor.
+    let otp = &RauthyConfig::get().vars.otp;
+    if is_new_user && otp.enable && otp.email.enable && otp.email.auto_enable_new_users {
+        OneTimePassword::ensure_active_email(user_id).await?;
+    }
 
     // delete the cookie
     let cookie = ApiCookie::build(PWD_RESET_COOKIE, "", 0);

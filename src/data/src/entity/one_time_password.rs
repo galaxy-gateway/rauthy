@@ -325,6 +325,21 @@ impl OneTimePassword {
         self.save().await
     }
 
+    /// Makes sure the user has an active E-Mail OTP, reusing an inactive one if it exists.
+    /// Only call this once the user's E-Mail has been verified.
+    pub async fn ensure_active_email(user_id: String) -> Result<(), ErrorResponse> {
+        match Self::find_kind_for_user(&OtpKind::Email, &user_id).await {
+            Ok(otp) if otp.is_active => Ok(()),
+            Ok(mut otp) => otp.activate().await,
+            Err(_) => {
+                Self::create(user_id, Some("E-Mail".to_string()), OtpKind::Email)
+                    .await?
+                    .activate()
+                    .await
+            }
+        }
+    }
+
     pub fn validate(&self, code: &str) -> Result<(), ErrorResponse> {
         match self.kind {
             OtpKind::Email => {
