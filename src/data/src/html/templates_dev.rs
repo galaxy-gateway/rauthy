@@ -177,6 +177,7 @@ impl HtmlTemplate {
                 let password_policy = PasswordPolicy::find().await?;
                 let tpl = TplPasswordReset {
                     csrf_token: ml.csrf_token.clone(),
+                    email_only: false,
                     magic_link_id: ml.id.clone(),
                     needs_mfa: user.has_webauthn_enabled(),
                     password_policy: PasswordPolicyResponse::from(password_policy),

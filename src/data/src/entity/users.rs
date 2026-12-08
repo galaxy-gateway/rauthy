@@ -2499,6 +2499,18 @@ impl User {
             .is_ok_and(|f| !f.is_empty())
     }
 
+    /// An account without a password or passkey that signs in with an E-Mail OTP alone.
+    /// Only exists with `otp.email.email_only_accounts = true`.
+    pub async fn is_email_only_account(&self) -> bool {
+        let otp = &RauthyConfig::get().vars.otp;
+        otp.enable
+            && otp.email.enable
+            && otp.email.email_only_accounts
+            && self.account_type() == AccountType::New
+            && self.email_verified
+            && self.has_otp_enabled().await
+    }
+
     #[inline(always)]
     #[must_use]
     pub fn has_webauthn_enabled(&self) -> bool {

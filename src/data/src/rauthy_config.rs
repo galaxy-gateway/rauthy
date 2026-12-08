@@ -706,6 +706,7 @@ impl Default for Vars {
                 email: VarsOtpEmail {
                     enable: true,
                     auto_enable_new_users: false,
+                    email_only_accounts: false,
                 },
             },
             ldap: VarsLdap {
@@ -3470,6 +3471,14 @@ impl Vars {
         ) {
             self.otp.email.auto_enable_new_users = v;
         }
+        if let Some(v) = t_bool(
+            &mut table_email,
+            "otp.email",
+            "email_only_accounts",
+            "OTP_EMAIL_ONLY_ACCOUNTS",
+        ) {
+            self.otp.email.email_only_accounts = v;
+        }
 
         check_table_empty(&table, "otp");
         check_table_empty(&table_email, "otp.email");
@@ -5651,6 +5660,7 @@ pub struct VarsOtp {
 pub struct VarsOtpEmail {
     pub enable: bool,
     pub auto_enable_new_users: bool,
+    pub email_only_accounts: bool,
 }
 
 #[derive(Debug)]

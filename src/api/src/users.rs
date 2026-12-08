@@ -1574,6 +1574,31 @@ pub async fn put_user_password_reset(
         })
 }
 
+/// Finishes the new-user magic link without a password or passkey
+///
+/// The account then signs in with an E-Mail OTP only. Needs `otp.email.email_only_accounts`.
+#[utoipa::path(
+    put,
+    path = "/users/{id}/reset/email_only",
+    tag = "users",
+    request_body = EmailOnlySetupRequest,
+    responses(
+        (status = 201, description = "Created"),
+        (status = 400, description = "BadRequest", body = ErrorResponse),
+        (status = 401, description = "Unauthorized", body = ErrorResponse),
+        (status = 403, description = "Forbidden", body = ErrorResponse),
+    ),
+)]
+#[put("/users/{id}/reset/email_only")]
+pub async fn put_user_email_only_setup(
+    path: web::Path<String>,
+    req: HttpRequest,
+    Json(payload): Json<EmailOnlySetupRequest>,
+) -> Result<HttpResponse, ErrorResponse> {
+    payload.validate()?;
+    password_reset::handle_put_user_email_only(req, path.into_inner(), payload.magic_link_id).await
+}
+
 /// Revoke a "Login from unknown location"
 #[utoipa::path(
     get,
