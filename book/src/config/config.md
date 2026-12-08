@@ -2752,6 +2752,16 @@ renew_exp = '30d'
 # overwritten by: OTP_EMAIL_ENABLE
 enable = true
 
+# If `true`, a user with a passkey and an active E-Mail OTP may
+# authenticate with an E-Mail code to modify their MFA settings,
+# for instance to register a new passkey after losing the old one.
+# Control over the mailbox is then enough to replace a passkey, so
+# only enable this if E-Mail is your account recovery path anyway.
+#
+# default: false
+# overwritten by: OTP_EMAIL_PASSKEY_RECOVERY
+passkey_recovery = false
+
 [pam]
 # The length of newly generated PAM remote passwords via the
 # account dashboard. The default is fine as long as you can copy

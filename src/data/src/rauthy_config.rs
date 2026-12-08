@@ -705,6 +705,7 @@ impl Default for Vars {
                 digest_len_default: 512,
                 email: VarsOtpEmail {
                     enable: true,
+                    passkey_recovery: false,
                 },
             },
             ldap: VarsLdap {
@@ -3461,6 +3462,14 @@ impl Vars {
         if let Some(v) = t_bool(&mut table_email, "otp.email", "enable", "OTP_EMAIL_ENABLE") {
             self.otp.email.enable = v;
         }
+        if let Some(v) = t_bool(
+            &mut table_email,
+            "otp.email",
+            "passkey_recovery",
+            "OTP_EMAIL_PASSKEY_RECOVERY",
+        ) {
+            self.otp.email.passkey_recovery = v;
+        }
 
         check_table_empty(&table, "otp");
         check_table_empty(&table_email, "otp.email");
@@ -5641,6 +5650,7 @@ pub struct VarsOtp {
 #[derive(Debug)]
 pub struct VarsOtpEmail {
     pub enable: bool,
+    pub passkey_recovery: bool,
 }
 
 #[derive(Debug)]
