@@ -140,16 +140,19 @@ pub async fn post_authorize(
     };
 
     let account_type = user.account_type();
+    let is_email_only = user.is_email_only_account().await;
     let first_factor = if is_rk_authenticated || has_mfa_cookie || req_data.password.is_some() {
         FirstFactor::Proven
     } else {
         FirstFactor::Pending
     };
 
-    // Only allow an empty password, if the user has a passkey only account or a valid MFA cookie.
+    // Only allow an empty password, if the user has a passkey only or E-Mail only account, or a
+    // valid MFA cookie. The E-Mail OTP ceremony then proves an E-Mail only account.
     let user_must_provide_password = !is_rk_authenticated
         && req_data.password.is_none()
         && account_type != AccountType::Passkey
+        && !is_email_only
         && !has_mfa_cookie;
     if user_must_provide_password {
         trace!("No user password has been provided");
@@ -168,7 +171,7 @@ pub async fn post_authorize(
     }
     update_time_taken_fp(inst_user_found);
 
-    if account_type == AccountType::New {
+    if account_type == AccountType::New && !is_email_only {
         // the user has created an account, but no password has been set so far
         return Err(ErrorResponse::new(
             ErrorResponseType::Unauthorized,

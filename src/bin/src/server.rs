@@ -744,6 +744,7 @@ fn api_services() -> actix_web::Scope {
                 .service(tos::post_tos_deny)
                 .service(users::get_user_password_reset)
                 .service(users::put_user_password_reset)
+                .service(users::put_user_email_only_setup)
                 .service(users::get_user_by_email)
                 .service(users::post_users)
                 .service(users::put_user_by_id)

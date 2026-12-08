@@ -41,8 +41,10 @@ pub async fn handle_get_pwd_reset<'a>(
         ml.csrf_token.clone()
     } else {
         let password_policy = PasswordPolicy::find().await?;
+        let otp = &RauthyConfig::get().vars.otp;
         let tpl = TplPasswordReset {
             csrf_token: ml.csrf_token.clone(),
+            email_only: otp.enable && otp.email.enable && otp.email.email_only_accounts,
             magic_link_id: ml.id.clone(),
             needs_mfa: user.has_webauthn_enabled(),
             password_policy: PasswordPolicyResponse::from(password_policy),
@@ -117,26 +119,7 @@ pub async fn handle_put_user_passkey_finish(
     );
     webauthn::register::reg_finish(user_id.clone(), req_data, is_new_user).await?;
 
-    // validate csrf token
-    match req.headers().get(PWD_CSRF_HEADER) {
-        None => {
-            return Err(ErrorResponse::new(
-                ErrorResponseType::Unauthorized,
-                "CSRF Token is missing",
-            ));
-        }
-        Some(token) => {
-            if !constant_time_eq::constant_time_eq(
-                ml.csrf_token.as_bytes(),
-                token.to_str().unwrap_or("").as_bytes(),
-            ) {
-                return Err(ErrorResponse::new(
-                    ErrorResponseType::Unauthorized,
-                    "Invalid CSRF Token",
-                ));
-            }
-        }
-    }
+    validate_csrf(&req, &ml)?;
 
     debug!("invalidating magic link pwd");
     // all good
@@ -149,7 +132,64 @@ pub async fn handle_put_user_passkey_finish(
         OneTimePassword::ensure_active_email(user_id).await?;
     }
 
-    // delete the cookie
+    Ok(new_user_finished_response(&ml))
+}
+
+/// Finishes the new-user magic link without a password or passkey: an E-Mail only account that
+/// signs in with an E-Mail OTP. Needs `otp.email.email_only_accounts = true`.
+#[tracing::instrument(level = "debug", skip_all, fields(user_id = user_id))]
+pub async fn handle_put_user_email_only(
+    req: HttpRequest,
+    user_id: String,
+    magic_link_id: String,
+) -> Result<HttpResponse, ErrorResponse> {
+    let otp = &RauthyConfig::get().vars.otp;
+    if !(otp.enable && otp.email.enable && otp.email.email_only_accounts) {
+        return Err(ErrorResponse::new(
+            ErrorResponseType::Forbidden,
+            "E-Mail only accounts are disabled",
+        ));
+    }
+
+    let mut ml = MagicLink::find(&magic_link_id).await?;
+    ml.validate(&user_id, &req, true)?;
+    if !matches!(
+        MagicLinkUsage::try_from(&ml.usage),
+        Ok(MagicLinkUsage::NewUser(_))
+    ) {
+        return Err(ErrorResponse::new(
+            ErrorResponseType::BadRequest,
+            "Only a new account can be set up without a password or passkey",
+        ));
+    }
+    validate_csrf(&req, &ml)?;
+
+    ml.invalidate().await?;
+    User::set_email_verified(user_id.clone(), true).await?;
+    OneTimePassword::ensure_active_email(user_id).await?;
+
+    Ok(new_user_finished_response(&ml))
+}
+
+fn validate_csrf(req: &HttpRequest, ml: &MagicLink) -> Result<(), ErrorResponse> {
+    let token = req.headers().get(PWD_CSRF_HEADER).ok_or_else(|| {
+        ErrorResponse::new(ErrorResponseType::Unauthorized, "CSRF Token is missing")
+    })?;
+    if constant_time_eq::constant_time_eq(
+        ml.csrf_token.as_bytes(),
+        token.to_str().unwrap_or("").as_bytes(),
+    ) {
+        Ok(())
+    } else {
+        Err(ErrorResponse::new(
+            ErrorResponseType::Unauthorized,
+            "Invalid CSRF Token",
+        ))
+    }
+}
+
+/// Deletes the magic link cookie and redirects where the new-user link asked to.
+fn new_user_finished_response(ml: &MagicLink) -> HttpResponse {
     let cookie = ApiCookie::build(PWD_RESET_COOKIE, "", 0);
     let mut res = HttpResponse::Created();
     res.cookie(cookie);
@@ -167,7 +207,7 @@ pub async fn handle_put_user_passkey_finish(
     if let Some(loc) = redirect_uri {
         res.insert_header((LOCATION, loc));
     }
-    Ok(res.finish())
+    res.finish()
 }
 
 /// Returns (magic link deletion cookie, optional custom redirect uri)

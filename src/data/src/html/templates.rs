@@ -50,6 +50,8 @@ pub struct TplRegAccInitImmediate {
 #[derive(Debug, Serialize)]
 pub struct TplPasswordReset {
     pub csrf_token: String,
+    /// A new user may finish setup without a password or passkey (`otp.email.email_only_accounts`).
+    pub email_only: bool,
     pub magic_link_id: String,
     pub needs_mfa: bool,
     pub password_policy: PasswordPolicyResponse,

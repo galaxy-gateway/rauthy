@@ -2771,6 +2771,15 @@ auto_enable_new_users = false
 # overwritten by: OTP_EMAIL_PASSKEY_RECOVERY
 passkey_recovery = false
 
+# If `true`, a new user may finish the initial magic link without a
+# password or passkey. The account then signs in with E-Mail OTPs only,
+# and can add a passkey later from the account page. Control over the
+# mailbox is control over such an account. Requires `otp.enable = true`.
+#
+# default: false
+# overwritten by: OTP_EMAIL_ONLY_ACCOUNTS
+email_only_accounts = false
+
 [pam]
 # The length of newly generated PAM remote passwords via the
 # account dashboard. The default is fine as long as you can copy

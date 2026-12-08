@@ -191,6 +191,32 @@
         isLoading = false;
     }
 
+    // Finishes a new account without a password or passkey: it signs in with E-Mail codes.
+    async function handleEmailOnly() {
+        if (!tplData) {
+            return;
+        }
+
+        isLoading = true;
+        err = '';
+        let res = await fetch(`/auth/v1/users/${tplData.user_id}/reset/email_only`, {
+            method: 'PUT',
+            headers: {
+                'content-type': 'application/json',
+                'x-pwd-csrf-token': tplData.csrf_token,
+            },
+            body: JSON.stringify({ magic_link_id: tplData.magic_link_id }),
+        });
+        if (res.ok) {
+            redirectUri = res.headers.get('location') || '';
+            success = true;
+        } else {
+            const body = await res.json();
+            err = body.message;
+        }
+        isLoading = false;
+    }
+
     function onWebauthnError(error: string) {
         let isAttErr =
             error.includes('certification level') ||
@@ -346,11 +372,36 @@
                         >
                             {t.passwordReset.password}
                         </Button>
+                        {#if tplData.email_only}
+                            <Button
+                                level={!accountTypeNew ? 2 : 3}
+                                onclick={() => (accountTypeNew = 'email')}
+                                {isLoading}
+                            >
+                                {t.authorize.useEmailCode}
+                            </Button>
+                        {/if}
                     </div>
 
                     {#if accountTypeNew === 'password'}
                         <div transition:slide>
                             {@render passwordInput()}
+                        </div>
+                    {:else if accountTypeNew === 'email'}
+                        <div transition:slide>
+                            <p>{t.authorize.emailCodeDesc}</p>
+                            <div class="btnReg">
+                                <Button onclick={handleEmailOnly} level={success ? 2 : 1} {isLoading}>
+                                    {t.mfa.register}
+                                </Button>
+                            </div>
+                            {#if success}
+                                <div class="success">
+                                    <Button onclick={navigateToAccount}>
+                                        {t.passwordReset.accountLogin}
+                                    </Button>
+                                </div>
+                            {/if}
                         </div>
                     {:else if accountTypeNew === 'passkey'}
                         <div transition:slide>
