@@ -2,6 +2,10 @@
 
 # Rauthy
 
+<p align="center">
+  <img src="assets/logo.jpg" alt="rauthy" width="280">
+</p>
+
 Rauthy (spoken like "RAW-thy" (rôthē) from "Auth"entication) - Single Sign-On Identity & Access
 Management via OpenID Connect, OAuth 2, and PAM
 
